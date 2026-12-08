@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Eclipse Token — consultar saldo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --texto: #0f172a;
+        --texto-secundario: #475569;
+        --superficie: #ffffff;
+        --fundo: #f1f5f9;
+        --borda: #cbd5e1;
+        --acento: #1d4ed8;
+        --acento-escuro: #1e40af;
+        --erro: #b91c1c;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--fundo);
+        color: var(--texto);
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        display: flex;
+        justify-content: center;
+        padding: 2rem 1rem;
+      }
+
+      main {
+        width: min(46rem, 100%);
+      }
+
+      h1 {
+        font-size: 1.75rem;
+        line-height: 1.2;
+        margin: 0 0 0.25rem;
+      }
+
+      .subtitulo {
+        margin: 0 0 1.5rem;
+        color: var(--texto-secundario);
+      }
+
+      .painel {
+        background: var(--superficie);
+        border: 1px solid var(--borda);
+        border-radius: 8px;
+        padding: 1.5rem;
+      }
+
+      form {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .campo {
+        display: grid;
+        gap: 0.35rem;
+      }
+
+      label {
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+
+      .ajuda {
+        color: var(--texto-secundario);
+        font-size: 0.8rem;
+        margin: 0;
+      }
+
+      input {
+        width: 100%;
+        padding: 0.7rem 0.75rem;
+        border: 1px solid var(--borda);
+        border-radius: 6px;
+        font: inherit;
+        color: var(--texto);
+        background: var(--superficie);
+      }
+
+      input:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: 2px;
+      }
+
+      .acoes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+      }
+
+      button {
+        padding: 0.7rem 1.1rem;
+        border-radius: 6px;
+        border: 1px solid var(--acento);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button.primario {
+        background: var(--acento);
+        color: #fff;
+      }
+
+      button.primario:hover {
+        background: var(--acento-escuro);
+      }
+
+      button.secundario {
+        background: transparent;
+        color: var(--acento);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+
+      #status {
+        margin: 0;
+        min-height: 1.5rem;
+        font-size: 0.9rem;
+        color: var(--texto-secundario);
+      }
+
+      #status.erro {
+        color: var(--erro);
+        font-weight: 600;
+      }
+
+      .resultado {
+        margin-top: 1.5rem;
+        border-top: 1px solid var(--borda);
+        padding-top: 1.25rem;
+      }
+
+      .resultado h2 {
+        font-size: 1rem;
+        margin: 0 0 0.75rem;
+      }
+
+      dl {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.5rem 1rem;
+        margin: 0;
+      }
+
+      dt {
+        color: var(--texto-secundario);
+      }
+
+      dd {
+        margin: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      .saldo {
+        margin-top: 1rem;
+        padding: 1rem;
+        border: 1px solid var(--borda);
+        border-radius: 6px;
+      }
+
+      .saldo strong {
+        display: block;
+        font-size: 1.5rem;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Eclipse Token</h1>
+      <p class="subtitulo">
+        Consulta de saldo de qualquer endereço (ERC-20, desafio extra 4).
+      </p>
+
+      <section class="painel" aria-labelledby="titulo-form">
+        <h2 id="titulo-form" class="visually-hidden">Formulário de consulta</h2>
+        <form id="formulario">
+          <div class="campo">
+            <label for="contrato">Endereço do contrato</label>
+            <input
+              id="contrato"
+              name="contrato"
+              placeholder="0x..."
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+          </div>
+
+          <div class="campo">
+            <label for="carteira">Endereço da carteira</label>
+            <input
+              id="carteira"
+              name="carteira"
+              placeholder="0x..."
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+          </div>
+
+          <div class="campo">
+            <label for="rpc">URL RPC (opcional)</label>
+            <input
+              id="rpc"
+              name="rpc"
+              placeholder="http://127.0.0.1:8545"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p class="ajuda">
+              Deixe em branco para usar a MetaMask. Informe a URL para consultar
+              diretamente a rede local do Hardhat ou a Sepolia.
+            </p>
+          </div>
+
+          <div class="acoes">
+            <button id="consultar" class="primario" type="submit">Consultar saldo</button>
+            <button id="usar-carteira" class="secundario" type="button">
+              Usar endereço da MetaMask
+            </button>
+          </div>
+        </form>
+
+        <p id="status" role="status" aria-live="polite"></p>
+
+        <section id="resultado" class="resultado" aria-labelledby="titulo-resultado" hidden>
+          <h2 id="titulo-resultado">Token consultado</h2>
+          <dl>
+            <dt>Nome</dt>
+            <dd id="r-nome">—</dd>
+            <dt>Símbolo</dt>
+            <dd id="r-simbolo">—</dd>
+            <dt>Casas decimais</dt>
+            <dd id="r-decimais">—</dd>
+            <dt>Fornecimento total</dt>
+            <dd id="r-total">—</dd>
+            <dt>Teto (cap)</dt>
+            <dd id="r-teto">—</dd>
+            <dt>Pausado</dt>
+            <dd id="r-pausado">—</dd>
+          </dl>
+          <div class="saldo">
+            <span>Saldo de <span id="r-endereco"></span></span>
+            <strong id="r-saldo">—</strong>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.17.0/dist/ethers.umd.min.js"></script>
+    <script>
+      const ABI = [
+        "function name() view returns (string)",
+        "function symbol() view returns (string)",
+        "function decimals() view returns (uint8)",
+        "function totalSupply() view returns (uint256)",
+        "function balanceOf(address) view returns (uint256)",
+        "function cap() view returns (uint256)",
+        "function paused() view returns (bool)",
+      ];
+
+      const formulario = document.getElementById("formulario");
+      const botaoConsultar = document.getElementById("consultar");
+      const status = document.getElementById("status");
+      const resultado = document.getElementById("resultado");
+
+      function avisar(mensagem, erro = false) {
+        status.textContent = mensagem;
+        status.classList.toggle("erro", erro);
+      }
+
+      function obterProvider() {
+        const rpc = document.getElementById("rpc").value.trim();
+        if (rpc) return new ethers.JsonRpcProvider(rpc);
+        if (window.ethereum) return new ethers.BrowserProvider(window.ethereum);
+        throw new Error("Instale a MetaMask ou informe uma URL RPC.");
+      }
+
+      async function consultar(evento) {
+        evento.preventDefault();
+        resultado.hidden = true;
+        avisar("Consultando a blockchain...");
+        botaoConsultar.disabled = true;
+
+        try {
+          const enderecoContrato = document.getElementById("contrato").value.trim();
+          const enderecoCarteira = document.getElementById("carteira").value.trim();
+
+          if (!ethers.isAddress(enderecoContrato)) {
+            throw new Error("Endereço do contrato inválido.");
+          }
+          if (!ethers.isAddress(enderecoCarteira)) {
+            throw new Error("Endereço da carteira inválido.");
+          }
+
+          const contrato = new ethers.Contract(enderecoContrato, ABI, obterProvider());
+          const [nome, simbolo, decimais, total, teto, pausado, saldo] = await Promise.all([
+            contrato.name(),
+            contrato.symbol(),
+            contrato.decimals(),
+            contrato.totalSupply(),
+            contrato.cap(),
+            contrato.paused(),
+            contrato.balanceOf(enderecoCarteira),
+          ]);
+
+          document.getElementById("r-nome").textContent = nome;
+          document.getElementById("r-simbolo").textContent = simbolo;
+          document.getElementById("r-decimais").textContent = String(decimais);
+          document.getElementById("r-total").textContent = ethers.formatUnits(total, decimais);
+          document.getElementById("r-teto").textContent = ethers.formatUnits(teto, decimais);
+          document.getElementById("r-pausado").textContent = pausado ? "Sim" : "Não";
+          document.getElementById("r-endereco").textContent = enderecoCarteira;
+          document.getElementById("r-saldo").textContent = ethers.formatUnits(saldo, decimais);
+
+          resultado.hidden = false;
+          avisar("Consulta concluída.");
+        } catch (erro) {
+          avisar(erro.shortMessage || erro.reason || erro.message || "Falha na consulta.", true);
+        } finally {
+          botaoConsultar.disabled = false;
+        }
+      }
+
+      async function usarCarteira() {
+        try {
+          if (!window.ethereum) throw new Error("MetaMask não detectada.");
+          const provider = new ethers.BrowserProvider(window.ethereum);
+          const signer = await provider.getSigner();
+          document.getElementById("carteira").value = await signer.getAddress();
+          avisar("Endereço da MetaMask preenchido.");
+        } catch (erro) {
+          avisar(erro.message || "Não foi possível acessar a MetaMask.", true);
+        }
+      }
+
+      formulario.addEventListener("submit", consultar);
+      document.getElementById("usar-carteira").addEventListener("click", usarCarteira);
+    </script>
+  </body>
+</html>
