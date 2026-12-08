@@ -1,57 +1,94 @@
-# Sample Hardhat 3 Project (`mocha` and `ethers`)
+# Eclipse Token — atividade prática (ERC-20)
 
-This project showcases a Hardhat 3 project using `mocha` for tests and the `ethers` library for Ethereum interactions.
+**Aluno:** Alberto Cesar Pinheiro · **GitHub:** [albertojbe](https://github.com/albertojbe)
+**Disciplina:** Tópicos Especiais em Sistemas de Informação
+**Professor:** Elvys Soares
 
-To learn more about Hardhat 3, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3](https://hardhat.org/hardhat3-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+Token fungível ERC-20 construído com Hardhat 3, TypeScript, ethers.js e OpenZeppelin Contracts 5.
 
-## Project Overview
+## O token
 
-This example project includes:
+| Propriedade | Valor |
+| :-- | :-- |
+| Nome | Eclipse Token |
+| Símbolo | ECL |
+| Casas decimais | 18 |
+| Fornecimento inicial (deploy local) | 100.000.000 ECL |
+| Teto máximo (deploy local) | 200.000.000 ECL |
+| Endereço no nó local do Hardhat | `0x5FbDB2315678afecb367f032d93F642f64180aa3` |
 
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using `mocha` and ethers.js
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
+O endereço acima é válido apenas na rede local (`chainId 31337`) iniciada com `npx hardhat node`. Na Sepolia, o endereço muda a cada deploy.
 
-## Usage
+## Desafios extras implementados
 
-### Running Tests
+1. **Queima (burn)** — herança de `ERC20Burnable`: qualquer titular pode chamar `burn` sobre seus próprios tokens ou `burnFrom` usando allowance.
+2. **Pausa de emergência** — herança de `ERC20Pausable` com `pause()` e `unpause()` restritas ao dono (`Ownable`). Enquanto pausado, transferências, mint e burn revertem com `EnforcedPause`.
+3. **Teto de fornecimento (cap)** — herança de `ERC20Capped`: `cap()` é imutável e um mint que ultrapasse o teto reverte com `ERC20ExceededCap`.
+4. **Mini dApp** — página [`dapp/index.html`](dapp/index.html) que consulta nome, símbolo, decimais, fornecimento, teto, estado de pausa e o saldo de qualquer endereço usando ethers.js via CDN.
 
-To run all the tests in the project, execute the following command:
+Prévia da página consultando o token implantado localmente:
 
-```shell
+![Mini dApp consultando o saldo do Eclipse Token](dapp/preview.png)
+
+## Testes
+
+Os testes em [`test/EclipseToken.ts`](test/EclipseToken.ts) cobrem nome/símbolo, fornecimento, transferência, controle de acesso do mint, teto, burn, burnFrom, pausa e despausa.
+
+```sh
 npx hardhat test
 ```
 
-You can also selectively run the Solidity or `mocha` tests:
+Resultado da execução de referência: **18 testes passando** (3 testes Solidity do Contador + 15 testes Mocha, sendo 13 do Eclipse Token).
 
-```shell
-npx hardhat test solidity
-npx hardhat test mocha
+Fluxo recomendado antes de testar:
+
+```sh
+npx hardhat build
+npx tsc --noEmit
+npx hardhat test
 ```
 
-### Make a deployment to Sepolia
+## Deploy local
 
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
-
-To run the deployment to a local chain:
-
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
+```sh
+npx hardhat node
+# em outro terminal:
+npx hardhat ignition deploy ignition/modules/EclipseToken.ts --network localhost
 ```
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
+O módulo [`ignition/modules/EclipseToken.ts`](ignition/modules/EclipseToken.ts) aceita dois parâmetros. Para usar valores diferentes dos padrões, edite [`ignition/parameters.local.json`](ignition/parameters.local.json) e informe o arquivo com `--parameters`:
 
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
+```sh
+npx hardhat ignition deploy ignition/modules/EclipseToken.ts --network localhost \
+  --parameters ignition/parameters.local.json
+```
 
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
+O arquivo de exemplo define `fornecimentoInicial = 1.000.000` e `teto = 5.000.000`.
 
-```shell
+Para usar a página de consulta, abra `dapp/index.html` no navegador, informe o endereço do contrato, o endereço da carteira e a URL RPC `http://127.0.0.1:8545`. Se a URL RPC ficar em branco, a página usa a MetaMask.
+
+## Deploy na Sepolia
+
+Configure os segredos no Hardhat Keystore (nunca no código):
+
+```sh
+npx hardhat keystore set SEPOLIA_RPC_URL
 npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+npx hardhat ignition deploy ignition/modules/EclipseToken.ts --network sepolia
 ```
 
-After setting the variable, you can run the deployment with the Sepolia network:
+## Estrutura
 
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
+```text
+contracts/EclipseToken.sol        contrato com burn, pausa e cap
+test/EclipseToken.ts              testes de integração (Mocha + ethers)
+ignition/modules/EclipseToken.ts  deploy parametrizado
+ignition/parameters.local.json    exemplo de parâmetros de deploy
+dapp/index.html                   mini dApp de consulta de saldo
+dapp/preview.png                  captura da página em funcionamento
+hardhat.config.ts                 configuração das redes
 ```
+
+## Projeto base
+
+Este repositório deriva do projeto inicial de Hardhat 3 com Mocha e ethers.js. Consulte a [documentação do Hardhat](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3) e a [documentação do OpenZeppelin](https://docs.openzeppelin.com/contracts/5.x/erc20) para detalhes adicionais.
